@@ -54,9 +54,12 @@ jobs:
       - name: Test
         run: swift test
 
-      - name: Test in the Swift 6 language mode
+      # Built, not run: on Linux, SwiftPM generates the list of tests, and
+      # compiled in the Swift 6 mode that list fails at run time before any
+      # test starts. The macOS job runs the tests in this mode.
+      - name: Build in the Swift 6 language mode
         if: ${{ !startsWith(matrix.swift, '5.') }}
-        run: swift test -Xswiftc -swift-version -Xswiftc 6
+        run: swift build --build-tests -Xswiftc -swift-version -Xswiftc 6
 
   # The same tests against a corpus the Go implementation writes on the spot,
   # many times the size of the committed one.

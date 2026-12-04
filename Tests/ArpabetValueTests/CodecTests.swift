@@ -280,7 +280,7 @@ final class CodecTests: XCTestCase {
 
     static let kinds: [Value] = [
         nil, true, false, 0, -1, .number(.long(.max)), .number(.long(.min)),
-        1.5, -0.1, 2.0, -0.0, .number(.nan), .number(.double(.infinity)), .number(.double(-.infinity)), 1e300, 5e-324,
+        1.5, -0.1, 2.0, -0.0, .number(.nan), .number(.double(.infinity)), .number(.double(-.infinity)), 1e300, .number(.double(.leastNonzeroMagnitude)),
         .number(.bigInt(BigInt("123456789012345678901234567890")!)), .number(.bigInt(BigInt(UInt64.max))),
         .number(.decimal(BigDecimal("1.10")!)), .number(.decimal(BigDecimal("-1e-30")!)),
         "", "text ✓", .binary([]), .binary([0, 1, 0xff]),

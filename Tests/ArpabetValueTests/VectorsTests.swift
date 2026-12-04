@@ -57,8 +57,9 @@ final class VectorsTests: XCTestCase {
     }
 
     func testCanonicalVectors() throws {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "Resources/canonical", withExtension: "json"))
-        let data = try Data(contentsOf: url)
+        // Found as the golden files are: Foundation 5.9 on Linux crashes when
+        // url(forResource:withExtension:) is given a path in the name.
+        let data = try Data(contentsOf: Golden.resources.appendingPathComponent("canonical.json"))
         let vectors = try XCTUnwrap(Value.parseJSON(data)["vectors"]?.list)
         XCTAssertGreaterThanOrEqual(vectors.count, 80, "the file holds the vectors")
 
