@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.1.0 — 2026-12-04
 
 The first version: [`go.arpabet.com/value`](https://github.com/arpabet/value)
 v1.7.1 in Swift, binary compatible with it and with
