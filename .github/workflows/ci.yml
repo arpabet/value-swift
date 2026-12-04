@@ -1,0 +1,105 @@
+name: Value Swift CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Swift version
+        run: swift --version
+
+      # The tests against the conformance vectors and the committed golden
+      # corpus, in the Swift 5 language mode the package declares.
+      - name: Test
+        run: swift test
+
+      # The same in the Swift 6 language mode, with its data-race checks.
+      - name: Test in the Swift 6 language mode
+        run: swift test -Xswiftc -swift-version -Xswiftc 6
+
+      # An optimized build, as apps ship it: it uses the stack differently.
+      - name: Test an optimized build
+        run: swift test -c release -Xswiftc -enable-testing
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      # Each toolchain reports for itself: one failing does not hide the other.
+      fail-fast: false
+      matrix:
+        # The oldest Swift the package declares, and a current one.
+        swift: [ '5.9', '6.2' ]
+    container: swift:${{ matrix.swift }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test
+        run: swift test
+
+      - name: Test in the Swift 6 language mode
+        if: ${{ !startsWith(matrix.swift, '5.') }}
+        run: swift test -Xswiftc -swift-version -Xswiftc 6
+
+  # The same tests against a corpus the Go implementation writes on the spot,
+  # many times the size of the committed one.
+  conformance:
+    runs-on: macos-latest
+    env:
+      # go.arpabet.com modules are fetched from their source, not from Google's
+      # module proxy.
+      GOPRIVATE: go.arpabet.com/*
+    steps:
+      - uses: actions/checkout@v7
+
+      # The toolchain conformance/go.mod names: the table of printable
+      # characters is a matter of the Go release.
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: conformance/go.mod
+          cache-dependency-path: conformance/go.sum
+
+      # The corpus and GoPrint.swift in the repository are what the generator
+      # writes: a change of the generator, or of the Go implementation it
+      # calls, shows here as a diff, to be committed.
+      - name: The committed corpus is up to date
+        working-directory: conformance
+        run: |
+          go vet ./...
+          go version
+          go run .
+          go run . -swift-table ../Sources/ArpabetValue/GoPrint.swift
+          paths="../Tests/ArpabetValueTests/Resources/golden ../Sources/ArpabetValue/GoPrint.swift"
+          if [ -n "$(git status --porcelain -- $paths)" ]; then
+            git status --short -- $paths
+            git diff --stat -- $paths
+            echo "::error::the golden corpus or GoPrint.swift is not what the generator writes: run 'cd conformance && go run . && go run . -swift-table ../Sources/ArpabetValue/GoPrint.swift' and commit the result"
+            exit 1
+          fi
+
+      - name: Write a large corpus with the Go implementation
+        working-directory: conformance
+        run: go run . -out "$RUNNER_TEMP/golden" -scale 40
+
+      # Optimized, which reads a corpus this size several times faster than a
+      # debug build and keeps its overflow checks.
+      - name: Check the Swift implementation against it
+        run: VALUE_GOLDEN_DIR="$RUNNER_TEMP/golden" swift test -c release -Xswiftc -enable-testing

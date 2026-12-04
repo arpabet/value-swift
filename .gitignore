@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+/Packages
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store
+
+# conformance generator: local-dev workspace + compiled binary
+conformance/go.work
+conformance/go.work.sum
+conformance/conformance
